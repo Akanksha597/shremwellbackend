@@ -1,78 +1,104 @@
 const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
+
 const connectDB = require("./config/db");
 const errorHandler = require("./middleware/errorHandler");
 
 dotenv.config();
 
 const app = express();
+const PORT = process.env.PORT || 5055;
 
-// ===============================
-// PORT
-// ===============================
-const PORT = process.env.PORT || 5040;
+/**
+ * TRUST PROXY (NGINX VPS FIX)
+ */
+app.set("trust proxy", 1);
 
-// ===============================
-// Middleware
-// ===============================
-app.use(cors());
+/**
+ * CORS (FIXED - NO MORE WRONG ORIGIN ISSUE)
+ */
+const allowedOrigins = [
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "https://shreemwell.in",
+  "https://www.shreemwell.in",
+   "https://me.shreemwell.in",
+];
+
+app.use(cors({
+  origin: function (origin, callback) {
+    // allow server-to-server / postman
+    if (!origin) return callback(null, true);
+
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+
+    console.log("❌ CORS Blocked:", origin);
+    return callback(null, false);
+  },
+  credentials: true
+}));
+
+
+
+/**
+ * BODY PARSER
+ */
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// ===============================
-// MongoDB Connection
-// ===============================
-let isConnected = false;
+/**
+ * DB CONNECTION
+ */
+connectDB()
+  .then(() => console.log("✅ MongoDB Connected"))
+  .catch(err => {
+    console.error("❌ DB Error:", err.message);
+    process.exit(1);
+  });
 
-app.use(async (req, res, next) => {
-  if (!isConnected) {
-    try {
-      await connectDB();
-      isConnected = true;
-      console.log("✅ MongoDB Connected");
-    } catch (err) {
-      console.error("❌ DB Connection Error:", err.message);
-      return res.status(500).json({
-        success: false,
-        message: "Database connection failed",
-      });
-    }
-  }
-  next();
+/**
+ * HEALTH CHECK
+ */
+app.get("/api/v1/health", (req, res) => {
+  res.json({
+    success: true,
+    message: "API running 🚀"
+  });
 });
 
-// ===============================
-// Test Route
-// ===============================
-app.get("/", (req, res) => {
-  res.send("🚀 Server Running Successfully on Port 5040");
-});
-
-// ===============================
-// API Routes
-// ===============================
+/**
+ * ROUTES (ONLY YOUR EXISTING FILES)
+ */
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/company", require("./routes/companyRoutes"));
-app.use("/api/team", require("./routes/teamRoutes"));
+app.use("/api/team", require("./routes/teamRoutes"));   // optional but you HAVE it
 
-// ===============================
-// 404 Route
-// ===============================
-app.use((req, res, next) => {
-  const error = new Error(`Not Found - ${req.originalUrl}`);
-  res.status(404);
-  next(error);
+/**
+ * ❌ DO NOT ADD THIS unless file exists
+ * app.use("/api/events", require("./routes/eventRoutes"));
+ */
+
+/**
+ * 404 HANDLER (FIXED - NO "*")
+ */
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    message: `Not Found - ${req.originalUrl}`
+  });
 });
 
-// ===============================
-// Error Middleware
-// ===============================
+/**
+ * ERROR HANDLER
+ */
 app.use(errorHandler);
 
-// ===============================
-// Start Server
-// ===============================
+/**
+ * START SERVER
+ */
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`🚀 Server running on port ${PORT}`);
 });
