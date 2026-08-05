@@ -15,14 +15,14 @@ const teamMemberSchema = new mongoose.Schema({
   whatsapp: String,
   email: String,
 
-  upline: {
-    type: String,
-    enum: ["SAO", "SGO", "SSG", "SEL"],
-  },
+ upline: {
+  type: String,
+  enum: ["R1", "R2"],
+  required: true,
+},
 
   uplineName: String,
   uplineCode: String,
-
   // Downline
   saoName: String,
   saoCode: String,

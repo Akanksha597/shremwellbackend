@@ -34,8 +34,7 @@ exports.addTeamMember = async (req, res) => {
       companyName,
       compCode,
       currentLevel,
-     upcomingLevel,
-      
+      upcomingLevel,
       currentLocation,
       serviceLocation,
       whichLocation,
@@ -56,6 +55,11 @@ exports.addTeamMember = async (req, res) => {
     };
 
     user.teamMembers.push(newMember);
+    console.log("===========");
+console.log("upline:", upline);
+console.log("newMember:", newMember);
+console.log("Existing Members:", user.teamMembers);
+console.log("===========");
     user.teamSize = user.teamMembers.length;
     await user.save();
 
@@ -79,7 +83,7 @@ exports.updateTeamMember = async (req, res) => {
 
     // Validate upline if present
     if (updatedData.upline) {
-      const validUplines = ["SAO", "SGO", "SSG", "SEL"];
+const validUplines = ["R1", "R2"];
       if (!validUplines.includes(updatedData.upline)) {
         return res.status(400).json({ message: "Invalid upline type" });
       }
@@ -126,5 +130,30 @@ exports.getTeamMembers = async (req, res) => {
     res.json({ teamMembers: user.teamMembers });
   } catch (error) {
     res.status(500).json({ message: error.message });
+  }
+};
+exports.getContactByMobile = async (req, res) => {
+  try {
+    const { mobile } = req.params;
+
+    const contact = await Contact.findOne({ mobile });
+
+    if (!contact) {
+      return res.status(404).json({
+        success: false,
+        message: "Contact not found",
+      });
+    }
+
+    res.json({
+      success: true,
+      data: contact,
+    });
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({
+      success: false,
+      message: "Server Error",
+    });
   }
 };

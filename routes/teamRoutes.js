@@ -7,6 +7,7 @@ const parser = require("../middleware/upload"); // Multer middleware
 // Add member with file upload
 router.post("/add/:userId", protect, parser.single("photo"), teamController.addTeamMember);
 
+
 // Update member with optional file upload
 router.put("/update/:userId/:memberId", protect, parser.single("photo"), teamController.updateTeamMember);
 
@@ -15,5 +16,6 @@ router.delete("/delete/:userId/:memberId", protect, teamController.deleteTeamMem
 
 // Get members
 router.get("/all/:userId", protect, teamController.getTeamMembers);
+
 
 module.exports = router;

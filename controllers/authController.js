@@ -3,6 +3,7 @@ const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const nodemailer = require("nodemailer");
+const Contact = require("../models/ContactModel");
 
 // Email transporter
 const transporter = nodemailer.createTransport({
@@ -20,10 +21,11 @@ exports.register = async (req, res) => {
     const record = global.signupOtpStore?.[email];
 
     if (!record || !record.verified) {
-      return res.status(400).json({ message: "Verify OTP first" });
+      return res.status(400).json({
+        message: "Verify OTP first",
+      });
     }
 
-    // ✅ Now create user safely
     const hashedPassword = await bcrypt.hash(req.body.password, 10);
 
     const user = await User.create({
@@ -31,15 +33,31 @@ exports.register = async (req, res) => {
       password: hashedPassword,
     });
 
+    // Automatically connect all existing contacts
+    await Contact.updateMany(
+      {
+        mobile: user.phone.trim(),
+      },
+      {
+        $set: {
+          accountId: user._id,
+        },
+      }
+    );
+
     delete global.signupOtpStore[email];
 
-    res.json({ message: "Registered successfully", user });
+    res.json({
+      message: "Registered successfully",
+      user,
+    });
 
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({
+      error: err.message,
+    });
   }
 };
-
 // ================= LOGIN =================
 exports.login = async (req, res) => {
   try {

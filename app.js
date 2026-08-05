@@ -11,37 +11,37 @@ const app = express();
 const PORT = process.env.PORT || 5055;
 
 /**
- * TRUST PROXY (NGINX VPS FIX)
+ * TRUST PROXY
  */
 app.set("trust proxy", 1);
 
 /**
- * CORS (FIXED - NO MORE WRONG ORIGIN ISSUE)
+ * CORS
  */
 const allowedOrigins = [
   "http://localhost:3000",
   "http://127.0.0.1:3000",
   "https://shreemwell.in",
   "https://www.shreemwell.in",
-   "https://me.shreemwell.in",
+  "https://me.shreemwell.in",
 ];
 
-app.use(cors({
-  origin: function (origin, callback) {
-    // allow server-to-server / postman
-    if (!origin) return callback(null, true);
+app.use(
+  cors({
+    origin: function (origin, callback) {
+      // Allow Postman / Thunder Client / Server-to-Server
+      if (!origin) return callback(null, true);
 
-    if (allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
 
-    console.log("❌ CORS Blocked:", origin);
-    return callback(null, false);
-  },
-  credentials: true
-}));
-
-
+      console.log("❌ CORS Blocked:", origin);
+      return callback(new Error("Not allowed by CORS"));
+    },
+    credentials: true,
+  })
+);
 
 /**
  * BODY PARSER
@@ -50,12 +50,25 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 /**
- * DB CONNECTION
+ * DEBUG MIDDLEWARE
+ */
+app.use((req, res, next) => {
+  console.log("\n==============================");
+  console.log("Method:", req.method);
+  console.log("URL:", req.originalUrl);
+  console.log("Content-Type:", req.headers["content-type"]);
+  console.log("Body:", req.body);
+  console.log("==============================\n");
+  next();
+});
+
+/**
+ * DATABASE CONNECTION
  */
 connectDB()
   .then(() => console.log("✅ MongoDB Connected"))
-  .catch(err => {
-    console.error("❌ DB Error:", err.message);
+  .catch((err) => {
+    console.error("❌ MongoDB Error:", err.message);
     process.exit(1);
   });
 
@@ -65,29 +78,29 @@ connectDB()
 app.get("/api/v1/health", (req, res) => {
   res.json({
     success: true,
-    message: "API running 🚀"
+    message: "API Running 🚀",
   });
 });
 
 /**
- * ROUTES (ONLY YOUR EXISTING FILES)
+ * ROUTES
  */
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/company", require("./routes/companyRoutes"));
-app.use("/api/team", require("./routes/teamRoutes"));   // optional but you HAVE it
+app.use("/api/team", require("./routes/teamRoutes"));
+app.use("/api/contacts", require("./routes/contactRoutes"));
+app.use(
+    "/api/connection-requests",
+    require("./routes/connectionRequestRoutes")
+);
 
 /**
- * ❌ DO NOT ADD THIS unless file exists
- * app.use("/api/events", require("./routes/eventRoutes"));
- */
-
-/**
- * 404 HANDLER (FIXED - NO "*")
+ * 404
  */
 app.use((req, res) => {
   res.status(404).json({
     success: false,
-    message: `Not Found - ${req.originalUrl}`
+    message: `Route Not Found: ${req.originalUrl}`,
   });
 });
 
