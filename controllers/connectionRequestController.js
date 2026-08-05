@@ -84,15 +84,28 @@ message:"Already connected"
 
 // Pending
 
-if(request.status === "Pending"){
+if (request.status === "Pending") {
 
-return res.status(400).json({
+    // Same sender clicked again
+    if (String(request.sender) === String(sender)) {
+        return res.status(400).json({
+            success: false,
+            message: "Request already pending"
+        });
+    }
 
-success:false,
-message:"Request already pending"
+    // Receiver clicked Send Request
+    if (String(request.receiver) === String(sender)) {
 
-});
+        request.status = "Accepted"; // or "Mutual" if that's your flow
+        await request.save();
 
+        return res.json({
+            success: true,
+            message: "Request accepted",
+            data: request
+        });
+    }
 }
 
 
